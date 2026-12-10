@@ -22,6 +22,7 @@ import com.echo.features.call.api.CallData
 import com.echo.features.call.impl.data.WidgetMessage
 import com.echo.features.call.impl.utils.ActiveCallManager
 import com.echo.features.call.impl.utils.CallWidgetProvider
+import com.echo.features.call.impl.utils.LiveKitWidgetActionHandler
 import com.echo.features.call.impl.utils.WidgetMessageInterceptor
 import com.echo.features.call.impl.utils.WidgetMessageSerializer
 import com.echo.libraries.architecture.AsyncData
@@ -65,6 +66,7 @@ class CallScreenPresenter(
     @AppCoroutineScope
     private val appCoroutineScope: CoroutineScope,
     private val widgetMessageSerializer: WidgetMessageSerializer,
+    private val liveKitWidgetActionHandler: LiveKitWidgetActionHandler,
 ) : Presenter<CallScreenState> {
     @AssistedFactory
     interface Factory {
@@ -123,6 +125,14 @@ class CallScreenPresenter(
                     .onEach {
                         // We are receiving messages from the WebView, consider that the application is loaded
                         ignoreWebViewError = true
+
+                        // Answer the LiveKit RTC actions locally, the widget driver cannot handle them
+                        val liveKitReply = liveKitWidgetActionHandler.handle(callData.sessionId, it)
+                        if (liveKitReply != null) {
+                            interceptor.sendMessage(liveKitReply)
+                            return@onEach
+                        }
+
                         // Relay message to Widget Driver
                         callWidgetDriver.value?.send(it)
 

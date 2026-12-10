@@ -1,0 +1,61 @@
+/*
+ * Copyright (c) 2026 Element Creations Ltd.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
+ * Please see LICENSE files in the repository root for full details.
+ */
+
+package com.echo.features.call.impl.utils
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class ElementCallAssetPatcherTest {
+    @Test
+    fun `patch - forces per-participant encryption while keeping the shared key branch`() {
+        val content = "i?{kind:qk.SHARED_KEY,secret:i}:a.hasEncryptionStateEvent()?{kind:qk.PER_PARTICIPANT}:{kind:qk.NONE}:{kind:qk.NONE}"
+
+        val patched = ElementCallAssetPatcher.patch("index.js", content)
+
+        assertThat(patched).isEqualTo("i?{kind:qk.SHARED_KEY,secret:i}:{kind:qk.PER_PARTICIPANT}:{kind:qk.NONE}")
+    }
+
+    @Test
+    fun `patch - upgrades the media key size to 32 bytes in the main bundle`() {
+        val content = "before generateRandomKey(){let e=new Uint8Array(16);return globalThis.crypto.getRandomValues(e),e} after"
+
+        val patched = ElementCallAssetPatcher.patch("indexeddb-crypto-store.js", content)
+
+        assertThat(patched).isEqualTo("before generateRandomKey(){let e=new Uint8Array(32);return globalThis.crypto.getRandomValues(e),e} after")
+    }
+
+    @Test
+    fun `patch - upgrades the media key size to 32 bytes in the worker bundle`() {
+        val content = "before generateRandomKey(){let e=/* @__PURE__ */ new Uint8Array(16);return globalThis.crypto.getRandomValues(e),e} after"
+
+        val patched = ElementCallAssetPatcher.patch("IndexedDBWorker.js", content)
+
+        assertThat(
+            patched
+        ).isEqualTo("before generateRandomKey(){let e=/* @__PURE__ */ new Uint8Array(32);return globalThis.crypto.getRandomValues(e),e} after")
+    }
+
+    @Test
+    fun `patch - leaves content without any matching pattern untouched`() {
+        val content = "console.log('nothing to patch here')"
+
+        val patched = ElementCallAssetPatcher.patch("other.js", content)
+
+        assertThat(patched).isEqualTo(content)
+    }
+
+    @Test
+    fun `patch - leaves content untouched when a pattern's target code changed shape`() {
+        // The marker is present so the rule's target code exists, but the exact pattern drifted
+        val content = "return a.hasEncryptionStateEvent() ? encrypted : unencrypted"
+
+        val patched = ElementCallAssetPatcher.patch("index.js", content)
+
+        assertThat(patched).isEqualTo(content)
+    }
+}

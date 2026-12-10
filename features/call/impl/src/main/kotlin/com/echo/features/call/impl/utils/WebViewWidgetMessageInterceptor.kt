@@ -42,7 +42,7 @@ class WebViewWidgetMessageInterceptor(
 
     init {
         val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(webView.context))
+            .addPathHandler("/", ElementCallAssetsPathHandler(webView.context))
             .build()
 
         webView.webViewClient = object : WebViewClient() {

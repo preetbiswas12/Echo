@@ -14,6 +14,7 @@ import app.cash.turbine.test
 import com.echo.features.call.api.CallData
 import com.echo.features.call.impl.utils.FakeActiveCallManager
 import com.echo.features.call.impl.utils.FakeCallWidgetProvider
+import com.echo.features.call.impl.utils.FakeLiveKitWidgetActionHandler
 import com.echo.features.call.impl.utils.FakeWidgetMessageInterceptor
 import com.echo.features.call.impl.utils.WidgetMessageSerializer
 import com.echo.libraries.androidutils.json.DefaultJsonProvider
@@ -110,6 +111,45 @@ class CallScreenPresenterTest {
             assertThat(messageInterceptor.sentMessages).containsExactly("A message")
 
             // And incoming message from the WebView is passed to the Widget Driver
+            messageInterceptor.givenInterceptedMessage("A reply")
+            assertThat(widgetDriver.sentMessages).containsExactly("A reply")
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - a LiveKit RTC message is answered locally and not relayed to the Widget Driver`() = runTest {
+        val rtcMessage = """{"api":"fromWidget","widgetId":"1","requestId":"1","action":"org.matrix.msc4515.get_rtc_transports"}"""
+        val rtcReply =
+            """{"api":"fromWidget","widgetId":"1","requestId":"1","action":"org.matrix.msc4515.get_rtc_transports","response":{"rtc_transports":[]}}"""
+        val widgetDriver = FakeMatrixWidgetDriver()
+        val liveKitWidgetActionHandler = FakeLiveKitWidgetActionHandler().apply {
+            handleResult = { message -> rtcReply.takeIf { message == rtcMessage } }
+        }
+        val presenter = createCallScreenPresenter(
+            callData = CallData(A_SESSION_ID, A_ROOM_ID, false),
+            widgetDriver = widgetDriver,
+            screenTracker = FakeScreenTracker {},
+            liveKitWidgetActionHandler = liveKitWidgetActionHandler,
+        )
+        val messageInterceptor = FakeWidgetMessageInterceptor()
+        presenter.test {
+            // Give it time to load the URL and WidgetDriver
+            advanceTimeBy(1.seconds)
+
+            val initialState = awaitItem()
+            initialState.eventSink(CallScreenEvent.SetupMessageChannels(messageInterceptor))
+
+            // The RTC message is answered through the WebView…
+            messageInterceptor.givenInterceptedMessage(rtcMessage)
+            assertThat(liveKitWidgetActionHandler.handledMessages).containsExactly(rtcMessage)
+            assertThat(messageInterceptor.sentMessages).containsExactly(rtcReply)
+
+            // …and never reaches the Widget Driver
+            assertThat(widgetDriver.sentMessages).isEmpty()
+
+            // While other messages keep being relayed to the Widget Driver
             messageInterceptor.givenInterceptedMessage("A reply")
             assertThat(widgetDriver.sentMessages).containsExactly("A reply")
 
@@ -308,6 +348,7 @@ class CallScreenPresenterTest {
         activeCallManager: FakeActiveCallManager = FakeActiveCallManager(),
         screenTracker: ScreenTracker = FakeScreenTracker(),
         appForegroundStateService: FakeAppForegroundStateService = FakeAppForegroundStateService(),
+        liveKitWidgetActionHandler: FakeLiveKitWidgetActionHandler = FakeLiveKitWidgetActionHandler(),
     ): CallScreenPresenter {
         val userAgentProvider = object : UserAgentProvider {
             override fun provide(): String {
@@ -329,6 +370,7 @@ class CallScreenPresenterTest {
             appForegroundStateService = appForegroundStateService,
             appCoroutineScope = backgroundScope,
             widgetMessageSerializer = WidgetMessageSerializer(DefaultJsonProvider()),
+            liveKitWidgetActionHandler = liveKitWidgetActionHandler,
         )
     }
 }
