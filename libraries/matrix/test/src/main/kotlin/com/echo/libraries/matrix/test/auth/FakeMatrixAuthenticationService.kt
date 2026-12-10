@@ -64,6 +64,15 @@ class FakeMatrixAuthenticationService(
         }
     }
 
+    override suspend fun register(
+        username: String,
+        password: String,
+        registrationCode: String?,
+    ): Result<SessionId> = simulateLongTask {
+        onAuthenticationListener?.invoke(matrixClient ?: FakeMatrixClient())
+        Result.success(A_USER_ID)
+    }
+
     /** The login hint passed to the most recent [getOAuthUrl] call. */
     var getOAuthUrlLoginHint: String? = null
         private set
