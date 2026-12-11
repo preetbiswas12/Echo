@@ -46,6 +46,15 @@ object MessageEventContent {
                     mentions = null,
                 )
             )
+            msgType == MsgType.MSG_TYPE_HEARTS -> contentWithoutRelationFromMessage(
+                MessageContent(
+                    // Custom msgtype sent by the web client for the hearts effect (io.element.effect.hearts).
+                    msgType = MessageType.Other(msgtype = "io.element.effect.hearts", body = body),
+                    body = body,
+                    isEdited = false,
+                    mentions = null,
+                )
+            )
             htmlBody != null -> if (msgType == MsgType.MSG_TYPE_EMOTE) {
                 messageEventContentFromHtmlAsEmote(body, htmlBody)
             } else {

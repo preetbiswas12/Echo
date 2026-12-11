@@ -16,4 +16,5 @@ enum class MsgType {
 
     // For future support
     MSG_TYPE_CONFETTI,
+    MSG_TYPE_HEARTS,
 }

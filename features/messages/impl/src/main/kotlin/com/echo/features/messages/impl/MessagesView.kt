@@ -89,6 +89,7 @@ import com.echo.features.messages.impl.timeline.aTimelineItemList
 import com.echo.features.messages.impl.timeline.aTimelineState
 import com.echo.features.messages.impl.timeline.canApplyTo
 import com.echo.features.messages.impl.timeline.components.CallMenuItem
+import com.echo.features.messages.impl.timeline.components.HeartsEffectView
 import com.echo.features.messages.impl.timeline.components.customreaction.CustomReactionEvent
 import com.echo.features.messages.impl.timeline.components.reactionsummary.ReactionSummaryEvent
 import com.echo.features.messages.impl.timeline.components.reactionsummary.ReactionSummaryView
@@ -364,6 +365,14 @@ fun MessagesView(
                             onSelectSuggestion = {
                                 state.composerState.eventSink(MessageComposerEvent.InsertSuggestion(it))
                             }
+                        )
+
+                        HeartsEffectView(
+                            effect = state.timelineState.chatEffectToPlay,
+                            onFinished = {
+                                state.timelineState.eventSink(TimelineEvent.ChatEffectFinished(it))
+                            },
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 },

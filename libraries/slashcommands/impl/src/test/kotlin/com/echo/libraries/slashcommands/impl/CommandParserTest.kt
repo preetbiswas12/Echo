@@ -178,6 +178,8 @@ class CommandParserTest {
 
         test("/confetti party", SlashCommand.SendChatEffect(ChatEffect.CONFETTI, "party"))
         test("/snowfall snow", SlashCommand.SendChatEffect(ChatEffect.SNOWFALL, "snow"))
+        test("/hearts", SlashCommand.SendChatEffect(ChatEffect.HEARTS, ""))
+        test("/hearts love you", SlashCommand.SendChatEffect(ChatEffect.HEARTS, "love you"))
 
         test("/leave", SlashCommand.LeaveRoom)
         test("/leave now", SlashCommand.ErrorSyntax("A string/leave, /leave"))

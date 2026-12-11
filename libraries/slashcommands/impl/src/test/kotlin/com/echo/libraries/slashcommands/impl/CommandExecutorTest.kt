@@ -250,6 +250,37 @@ class CommandExecutorTest {
     }
 
     @Test
+    fun `send hearts chat effect posts heart emoji message with hearts msgtype`() = runTest {
+        val timeline = FakeTimeline()
+        var capturedBody: String? = null
+        var capturedMsgType: MsgType? = null
+        timeline.sendMessageLambda = { body, _, _, msgType, _ ->
+            capturedBody = body
+            capturedMsgType = msgType
+            Result.success(Unit)
+        }
+        val sut = createCommandExecutor()
+        val res = sut.proceedSendMessage(SlashCommand.SendChatEffect(ChatEffect.HEARTS, "love you"), timeline)
+        assertThat(res.isSuccess).isTrue()
+        assertThat(capturedBody).isEqualTo("💝 love you")
+        assertThat(capturedMsgType).isEqualTo(MsgType.MSG_TYPE_HEARTS)
+    }
+
+    @Test
+    fun `send hearts chat effect with empty message posts only the heart emoji`() = runTest {
+        val timeline = FakeTimeline()
+        var capturedBody: String? = null
+        timeline.sendMessageLambda = { body, _, _, _, _ ->
+            capturedBody = body
+            Result.success(Unit)
+        }
+        val sut = createCommandExecutor()
+        val res = sut.proceedSendMessage(SlashCommand.SendChatEffect(ChatEffect.HEARTS, ""), timeline)
+        assertThat(res.isSuccess).isTrue()
+        assertThat(capturedBody).isEqualTo("💝")
+    }
+
+    @Test
     fun `admin commands call underlying client and room APIs`() = runTest {
         var kicked = false
         var banned = false

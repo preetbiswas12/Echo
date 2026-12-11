@@ -123,6 +123,11 @@ private fun AttachmentSourcePickerMenu(
             leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Attachment())),
             content = { Text(stringResource(R.string.screen_room_attachment_source_files)) },
         )
+        ListItem(
+            modifier = Modifier.clickable { state.eventSink(MessageComposerEvent.PickAttachmentSource.Stickers) },
+            leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Sticker())),
+            content = { Text(stringResource(R.string.screen_room_attachment_source_stickers)) },
+        )
         if (state.canShareLocation) {
             ListItem(
                 modifier = Modifier.clickable {

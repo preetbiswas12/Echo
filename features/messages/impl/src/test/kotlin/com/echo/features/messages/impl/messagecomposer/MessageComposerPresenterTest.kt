@@ -25,6 +25,8 @@ import com.echo.features.messages.impl.attachments.Attachment
 import com.echo.features.messages.impl.draft.ComposerDraftService
 import com.echo.features.messages.impl.draft.FakeComposerDraftService
 import com.echo.features.messages.impl.messagecomposer.suggestions.SuggestionsProcessor
+import com.echo.features.messages.impl.sticker.FakeStickerCatalogService
+import com.echo.features.messages.impl.sticker.StickerCatalogService
 import com.echo.features.messages.impl.timeline.TimelineController
 import com.echo.features.messages.impl.utils.FakeMentionSpanFormatter
 import com.echo.features.messages.test.timeline.FakeTextPillificator
@@ -1677,6 +1679,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
         threadRoot: ThreadId? = null,
         slashCommandService: SlashCommandService = FakeSlashCommandService(),
         featureFlagService: FakeFeatureFlagService = FakeFeatureFlagService(),
+        stickerCatalogService: StickerCatalogService = FakeStickerCatalogService(),
     ) = MessageComposerPresenter(
         navigator = navigator,
         sessionCoroutineScope = this,
@@ -1724,6 +1727,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
         contentScannerService = { _, _ -> },
         contentValidationCache = InMemoryEventContentValidationCache(),
         dispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+        stickerCatalogService = stickerCatalogService,
     ).apply {
         isTesting = true
         showTextFormatting = isRichTextEditorEnabled

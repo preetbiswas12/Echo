@@ -9,6 +9,7 @@
 package com.echo.features.messages.impl.messagecomposer
 
 import android.net.Uri
+import com.echo.features.messages.impl.sticker.model.Sticker
 import com.echo.libraries.textcomposer.mentions.ResolvedSuggestion
 import com.echo.libraries.textcomposer.model.MessageComposerMode
 import com.echo.libraries.textcomposer.model.Suggestion
@@ -28,6 +29,7 @@ sealed interface MessageComposerEvent {
         data object VideoFromCamera : PickAttachmentSource
         data object Location : PickAttachmentSource
         data object Poll : PickAttachmentSource
+        data object Stickers : PickAttachmentSource
     }
 
     data class ToggleTextFormatting(val enabled: Boolean) : MessageComposerEvent
@@ -37,4 +39,9 @@ sealed interface MessageComposerEvent {
     data class InsertSuggestion(val resolvedSuggestion: ResolvedSuggestion) : MessageComposerEvent
     data object SaveDraft : MessageComposerEvent
     data object ClearSlashError : MessageComposerEvent
+    data object DismissStickerPicker : MessageComposerEvent
+    data class SelectStickerPack(val packId: String) : MessageComposerEvent
+    data class SearchStickers(val query: String) : MessageComposerEvent
+    data class SendSticker(val sticker: Sticker) : MessageComposerEvent
+    data object RetryStickerLoad : MessageComposerEvent
 }

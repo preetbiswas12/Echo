@@ -12,6 +12,7 @@ import com.echo.libraries.matrix.api.core.DeviceId
 import com.echo.libraries.matrix.api.core.EventId
 import com.echo.libraries.matrix.api.core.RoomAlias
 import com.echo.libraries.matrix.api.core.SendHandle
+import com.echo.libraries.matrix.api.core.ThreadId
 import com.echo.libraries.matrix.api.core.UserId
 import com.echo.libraries.matrix.api.encryption.identity.IdentityStateChange
 import com.echo.libraries.matrix.api.room.history.RoomHistoryVisibility
@@ -316,6 +317,16 @@ interface JoinedRoom : BaseRoom {
      * @return Result indicating success or failure.
      */
     suspend fun sendLiveLocation(geoUri: String): Result<Unit>
+
+    /**
+     * Sends a sticker to this room as an `m.sticker` event.
+     *
+     * @param body the sticker name, used as the event's `body`.
+     * @param url the `mxc://` URL of the sticker image.
+     * @param threadRoot the thread root event id when sending inside a thread, or `null` to send in the main room timeline.
+     * @return Result containing the [EventId] of the sent sticker event on success or an error on failure.
+     */
+    suspend fun sendSticker(body: String, url: String, threadRoot: ThreadId?): Result<EventId>
 
     /**
      * Sets the display name of the current user within this room.

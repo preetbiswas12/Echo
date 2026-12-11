@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="screen_room_timeline_media_expired">Media expired</string>
+    <string name="screen_room_attachment_source_stickers">Stickers</string>
+    <string name="screen_room_sticker_picker_search">Search stickers</string>
+    <string name="screen_room_sticker_picker_empty">No stickers found</string>
+    <string name="screen_room_sticker_picker_load_error">Couldn\'t load stickers</string>
+    <string name="screen_room_sticker_picker_retry">Retry</string>
+    <string name="error_sticker_send_failed">Failed to send sticker</string>
 </resources>

@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.UUID
 
 const val FOCUS_ON_PINNED_EVENT_DEBOUNCE_DURATION_IN_MILLIS = 200L
 
@@ -167,6 +168,8 @@ class TimelinePresenter(
         val prevMostRecentItemId = rememberSaveable { mutableStateOf<UniqueId?>(null) }
 
         val newEventState = remember { mutableStateOf<NewEventState>(NewEventState.None) }
+        val chatEffectToPlay = remember { mutableStateOf<ActiveChatEffect?>(null) }
+        val lastChatEffectItemId = rememberSaveable { mutableStateOf<UniqueId?>(null) }
         val messageShieldDialogData: MutableState<MessageShieldData?> = remember { mutableStateOf(null) }
         var sendFailureDialogState by remember { mutableStateOf<SendFailureDialogState>(SendFailureDialogState.Hidden) }
 
@@ -206,6 +209,11 @@ class TimelinePresenter(
 
         fun handleEvent(event: TimelineEvent) {
             when (event) {
+                is TimelineEvent.ChatEffectFinished -> {
+                    if (chatEffectToPlay.value?.instanceId == event.instanceId) {
+                        chatEffectToPlay.value = null
+                    }
+                }
                 is TimelineEvent.LoadMore -> {
                     if (event.direction == Timeline.PaginationDirection.FORWARDS) {
                         if (timelineMode is Timeline.Mode.Thread) {
@@ -415,7 +423,7 @@ class TimelinePresenter(
         }
 
         LaunchedEffect(timelineItems.size) {
-            computeNewItemState(timelineItems, prevMostRecentItemId, newEventState)
+            computeNewItemState(timelineItems, prevMostRecentItemId, newEventState, chatEffectToPlay, lastChatEffectItemId)
         }
 
         // Keyed on the full [timelineItems] reference (not just .size) so we re-scan when the
@@ -533,6 +541,7 @@ class TimelinePresenter(
             jumpToUnread = jumpToUnread.value,
             selectionState = selectionState.value,
             useNewTimelineEventRenderer = useNewTimelineEventRenderer,
+            chatEffectToPlay = chatEffectToPlay.value,
             eventSink = ::handleEvent,
         )
     }
@@ -595,11 +604,9 @@ class TimelinePresenter(
         timelineItems: ImmutableList<TimelineItem>,
         prevMostRecentItemId: MutableState<UniqueId?>,
         newEventState: MutableState<NewEventState>,
+        chatEffectToPlay: MutableState<ActiveChatEffect?>,
+        lastChatEffectItemId: MutableState<UniqueId?>,
     ) = withContext(dispatchers.computation) {
-        // FromMe is prioritized over FromOther, so skip if we already have a FromMe
-        if (newEventState.value == NewEventState.FromMe) {
-            return@withContext
-        }
         val newMostRecentItem = timelineItems.firstOrNull {
             // Ignore typing item
             (it as? TimelineItem.Virtual)?.model !is TimelineItemTypingNotificationModel
@@ -610,6 +617,21 @@ class TimelinePresenter(
             newMostRecentItem is TimelineItem.Event &&
             newMostRecentItem.origin != TimelineItemEventOrigin.PAGINATION &&
             newMostRecentItemId != prevMostRecentItemIdValue
+
+        if (hasNewEvent && newMostRecentItemId != null && newMostRecentItemId != lastChatEffectItemId.value) {
+            lastChatEffectItemId.value = newMostRecentItemId
+            (newMostRecentItem as? TimelineItem.Event)?.chatEffect()?.let { effect ->
+                chatEffectToPlay.value = ActiveChatEffect(
+                    effect = effect,
+                    instanceId = UniqueId(UUID.randomUUID().toString()),
+                )
+            }
+        }
+
+        // FromMe is prioritized over FromOther, so skip if we already have a FromMe
+        if (newEventState.value == NewEventState.FromMe) {
+            return@withContext
+        }
 
         if (hasNewEvent) {
             // Scroll to bottom if the new event is from me, even if sent from another device

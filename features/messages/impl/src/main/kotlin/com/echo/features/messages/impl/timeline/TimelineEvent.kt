@@ -13,6 +13,7 @@ import com.echo.features.messages.impl.timeline.model.TimelineItem
 import com.echo.libraries.matrix.api.core.EventId
 import com.echo.libraries.matrix.api.core.RoomId
 import com.echo.libraries.matrix.api.core.ThreadId
+import com.echo.libraries.matrix.api.core.UniqueId
 import com.echo.libraries.matrix.api.media.MediaSource
 import com.echo.libraries.matrix.api.timeline.Timeline
 import com.echo.libraries.matrix.ui.media.contentvalidation.ContentValidationState
@@ -26,6 +27,8 @@ sealed interface TimelineEvent {
     data object JumpToLive : TimelineEvent
 
     data object HideShieldDialog : TimelineEvent
+
+    data class ChatEffectFinished(val instanceId: UniqueId) : TimelineEvent
 
     data object MarkAllAsRead : TimelineEvent
     data class EnterSelectionMode(val action: SelectionAction, val eventId: EventId) : TimelineEvent

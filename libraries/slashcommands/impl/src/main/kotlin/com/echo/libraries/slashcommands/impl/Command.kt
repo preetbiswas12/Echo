@@ -198,6 +198,12 @@ enum class Command(
         isAllowedInThread = false,
         isSupported = false,
     ),
+    HEARTS(
+        command = "/hearts",
+        parameters = "<message>",
+        description = R.string.slash_command_description_hearts,
+        isAllowedInThread = false,
+    ),
     LEAVE_ROOM(
         command = "/leave",
         aliases = listOf("/part"),

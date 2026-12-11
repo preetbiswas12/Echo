@@ -21,6 +21,7 @@ import com.echo.libraries.matrix.api.core.UniqueId
 import com.echo.libraries.matrix.api.core.UserId
 import com.echo.libraries.matrix.api.room.tombstone.PredecessorRoom
 import com.echo.libraries.matrix.api.timeline.Timeline
+import com.echo.libraries.slashcommands.api.ChatEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -43,6 +44,7 @@ data class TimelineState(
     val selectionState: SelectionState,
     // When true, formatted message bodies are rendered with the native Compose renderer.
     val useNewTimelineEventRenderer: Boolean,
+    val chatEffectToPlay: ActiveChatEffect?,
     val eventSink: (TimelineEvent) -> Unit,
 ) {
     private val lastTimelineEvent = timelineItems.firstOrNull { it is TimelineItem.Event } as? TimelineItem.Event
@@ -53,6 +55,16 @@ data class TimelineState(
         return isLive && lastTimelineEvent != null && lastTimelineEvent.isMine && lastTimelineEvent.id == uniqueId
     }
 }
+
+/**
+ * A chat effect (e.g. hearts) that should be played over the room screen.
+ * [instanceId] identifies this particular play-through so the view can report completion.
+ */
+@Immutable
+data class ActiveChatEffect(
+    val effect: ChatEffect,
+    val instanceId: UniqueId,
+)
 
 @Immutable
 sealed interface FocusRequestState {

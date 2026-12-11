@@ -30,11 +30,15 @@ import com.echo.features.contentscanner.api.ContentScannerService
 import com.echo.features.location.api.LocationService
 import com.echo.features.messages.api.timeline.TextPillificator
 import com.echo.features.messages.impl.MessagesNavigator
+import com.echo.features.messages.impl.R
 import com.echo.features.messages.impl.attachments.Attachment
 import com.echo.features.messages.impl.attachments.preview.error.sendAttachmentError
 import com.echo.features.messages.impl.draft.ComposerDraftService
 import com.echo.features.messages.impl.messagecomposer.suggestions.RoomAliasSuggestionsDataSource
 import com.echo.features.messages.impl.messagecomposer.suggestions.SuggestionsProcessor
+import com.echo.features.messages.impl.sticker.StickerCatalogService
+import com.echo.features.messages.impl.sticker.StickerPickerState
+import com.echo.features.messages.impl.sticker.model.StickerPackDetails
 import com.echo.features.messages.impl.timeline.TimelineController
 import com.echo.libraries.architecture.AsyncAction
 import com.echo.libraries.architecture.Presenter
@@ -147,6 +151,7 @@ class MessageComposerPresenter(
     private val contentScannerService: ContentScannerService,
     private val contentValidationCache: EventContentValidationCache,
     private val dispatchers: CoroutineDispatchers,
+    private val stickerCatalogService: StickerCatalogService,
 ) : Presenter<MessageComposerState> {
     @AssistedFactory
     interface Factory {
@@ -213,6 +218,8 @@ class MessageComposerPresenter(
             mutableStateOf(false)
         }
         var showAttachmentSourcePicker: Boolean by remember { mutableStateOf(false) }
+        var stickerPickerState: StickerPickerState by remember { mutableStateOf(StickerPickerState()) }
+        val stickerPacksCache = remember { mutableMapOf<String, StickerPackDetails>() }
 
         val sendTypingNotifications by remember {
             sessionPreferencesStore.isSendTypingNotificationsEnabled()
@@ -261,6 +268,52 @@ class MessageComposerPresenter(
             )
             if (draft != null) {
                 applyDraft(draft, markdownTextEditorState, richTextEditorState)
+            }
+        }
+
+        fun loadStickers(packId: String) {
+            stickerPickerState = stickerPickerState.copy(isLoadingStickers = true)
+            sessionCoroutineScope.launch {
+                stickerCatalogService.getPack(room.sessionId, packId).fold(
+                    onSuccess = { details ->
+                        stickerPacksCache[packId] = details
+                        stickerPickerState = stickerPickerState.copy(
+                            stickers = details.stickers.toImmutableList(),
+                            isLoadingStickers = false,
+                        )
+                    },
+                    onFailure = { cause ->
+                        Timber.e(cause, "Failed to load stickers for pack $packId")
+                        stickerPickerState = stickerPickerState.copy(isLoadingStickers = false, loadError = true)
+                    },
+                )
+            }
+        }
+
+        fun loadStickerPacks() {
+            stickerPickerState = stickerPickerState.copy(isLoadingPacks = true, loadError = false)
+            sessionCoroutineScope.launch {
+                stickerCatalogService.getPacks(room.sessionId).fold(
+                    onSuccess = { packs ->
+                        stickerPickerState = stickerPickerState.copy(
+                            packs = packs.toImmutableList(),
+                            isLoadingPacks = false,
+                            selectedPackId = stickerPickerState.selectedPackId ?: packs.firstOrNull()?.id,
+                        )
+                        stickerPickerState.selectedPackId?.let { packId ->
+                            val cached = stickerPacksCache[packId]
+                            if (cached != null) {
+                                stickerPickerState = stickerPickerState.copy(stickers = cached.stickers.toImmutableList())
+                            } else {
+                                loadStickers(packId)
+                            }
+                        }
+                    },
+                    onFailure = { cause ->
+                        Timber.e(cause, "Failed to load sticker packs")
+                        stickerPickerState = stickerPickerState.copy(isLoadingPacks = false, loadError = true)
+                    },
+                )
             }
         }
 
@@ -346,6 +399,53 @@ class MessageComposerPresenter(
                 MessageComposerEvent.PickAttachmentSource.Poll -> {
                     showAttachmentSourcePicker = false
                     // Navigation to the create poll screen is done at the view layer
+                }
+                MessageComposerEvent.PickAttachmentSource.Stickers -> {
+                    showAttachmentSourcePicker = false
+                    stickerPickerState = stickerPickerState.copy(isVisible = true)
+                    if (stickerPickerState.packs.isEmpty() && !stickerPickerState.isLoadingPacks) {
+                        loadStickerPacks()
+                    }
+                }
+                MessageComposerEvent.DismissStickerPicker -> {
+                    stickerPickerState = stickerPickerState.copy(isVisible = false)
+                }
+                is MessageComposerEvent.SelectStickerPack -> {
+                    stickerPickerState = stickerPickerState.copy(selectedPackId = event.packId, searchQuery = "")
+                    val cached = stickerPacksCache[event.packId]
+                    if (cached != null) {
+                        stickerPickerState = stickerPickerState.copy(
+                            stickers = cached.stickers.toImmutableList(),
+                            isLoadingStickers = false,
+                        )
+                    } else {
+                        loadStickers(event.packId)
+                    }
+                }
+                is MessageComposerEvent.SearchStickers -> {
+                    stickerPickerState = stickerPickerState.copy(searchQuery = event.query)
+                }
+                is MessageComposerEvent.SendSticker -> sessionCoroutineScope.launch {
+                    room.sendSticker(
+                        body = event.sticker.name?.takeIf { it.isNotBlank() } ?: "Sticker",
+                        url = event.sticker.mxcUrl,
+                        threadRoot = threadRoot,
+                    ).fold(
+                        onSuccess = {
+                            stickerPickerState = stickerPickerState.copy(isVisible = false)
+                        },
+                        onFailure = { cause ->
+                            Timber.e(cause, "Failed to send sticker")
+                            snackbarDispatcher.post(SnackbarMessage(R.string.error_sticker_send_failed))
+                        },
+                    )
+                }
+                MessageComposerEvent.RetryStickerLoad -> {
+                    if (stickerPickerState.packs.isEmpty()) {
+                        loadStickerPacks()
+                    } else {
+                        stickerPickerState.selectedPackId?.let { loadStickers(it) }
+                    }
                 }
                 is MessageComposerEvent.ToggleTextFormatting -> {
                     showAttachmentSourcePicker = false
@@ -434,6 +534,7 @@ class MessageComposerPresenter(
             resolveMentionDisplay = resolveMentionDisplay,
             resolveAtRoomMentionDisplay = resolveAtRoomMentionDisplay,
             slashCommandAction = slashCommandAction.value,
+            stickerPickerState = stickerPickerState,
             eventSink = ::handleEvent,
         )
     }

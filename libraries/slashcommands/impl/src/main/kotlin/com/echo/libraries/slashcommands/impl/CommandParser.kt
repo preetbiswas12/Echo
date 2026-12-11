@@ -324,6 +324,9 @@ class CommandParser(
                 Command.SNOWFALL.matches(slashCommand) -> {
                     SlashCommand.SendChatEffect(ChatEffect.SNOWFALL, message)
                 }
+                Command.HEARTS.matches(slashCommand) -> {
+                    SlashCommand.SendChatEffect(ChatEffect.HEARTS, message)
+                }
                 Command.LEAVE_ROOM.matches(slashCommand) -> {
                     if (messageParts.size == 1) {
                         SlashCommand.LeaveRoom

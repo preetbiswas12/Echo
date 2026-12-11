@@ -11,6 +11,8 @@ import com.echo.libraries.matrix.api.MatrixClient
 import com.echo.libraries.matrix.api.room.JoinedRoom
 import com.echo.libraries.matrix.api.timeline.MsgType
 import com.echo.libraries.matrix.api.timeline.Timeline
+import com.echo.libraries.slashcommands.api.ChatEffect
+import com.echo.libraries.slashcommands.api.HEART_EMOJI
 import com.echo.libraries.slashcommands.api.MessagePrefix
 import com.echo.libraries.slashcommands.api.SlashCommand
 import com.echo.libraries.slashcommands.impl.rainbow.RainbowGenerator
@@ -30,7 +32,7 @@ class CommandExecutor(
         timeline: Timeline,
     ): Result<Unit> {
         return when (slashCommand) {
-            is SlashCommand.SendChatEffect -> sendChatEffect()
+            is SlashCommand.SendChatEffect -> sendChatEffect(slashCommand, timeline)
             is SlashCommand.SendEmote -> sendEmote(slashCommand, timeline)
             is SlashCommand.SendWithPrefix -> sendPrefixedMessage(slashCommand.prefix, slashCommand.message, timeline)
             is SlashCommand.SendPlainText -> sendPlainText(slashCommand, timeline)
@@ -129,8 +131,19 @@ class CommandExecutor(
         )
     }
 
-    private fun sendChatEffect(): Result<Unit> {
-        return Result.failure(Exception("Not yet implemented"))
+    private suspend fun sendChatEffect(slashCommand: SlashCommand.SendChatEffect, timeline: Timeline): Result<Unit> {
+        return when (slashCommand.chatEffect) {
+            ChatEffect.HEARTS -> {
+                val message = slashCommand.message.trim()
+                timeline.sendMessage(
+                    body = if (message.isEmpty()) HEART_EMOJI else "$HEART_EMOJI $message",
+                    htmlBody = null,
+                    msgType = MsgType.MSG_TYPE_HEARTS,
+                    intentionalMentions = emptyList(),
+                )
+            }
+            ChatEffect.CONFETTI, ChatEffect.SNOWFALL -> Result.failure(Exception("Not yet implemented"))
+        }
     }
 
     private suspend fun removeUser(slashCommand: SlashCommand.RemoveUser): Result<Unit> {

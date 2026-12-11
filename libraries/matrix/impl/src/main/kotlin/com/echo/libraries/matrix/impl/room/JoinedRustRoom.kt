@@ -19,6 +19,7 @@ import com.echo.libraries.matrix.api.core.DeviceId
 import com.echo.libraries.matrix.api.core.EventId
 import com.echo.libraries.matrix.api.core.RoomAlias
 import com.echo.libraries.matrix.api.core.SendHandle
+import com.echo.libraries.matrix.api.core.ThreadId
 import com.echo.libraries.matrix.api.core.UserId
 import com.echo.libraries.matrix.api.encryption.identity.IdentityStateChange
 import com.echo.libraries.matrix.api.notificationsettings.NotificationSettingsService
@@ -72,6 +73,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.matrix.rustcomponents.sdk.DateDividerMode
 import org.matrix.rustcomponents.sdk.IdentityStatusChangeListener
 import org.matrix.rustcomponents.sdk.KnockRequestsListener
@@ -555,6 +558,26 @@ class JoinedRustRoom(
                 is LiveLocationException -> throwable.map()
                 else -> throwable
             }
+        }
+    }
+
+    override suspend fun sendSticker(body: String, url: String, threadRoot: ThreadId?): Result<EventId> = withContext(roomDispatcher) {
+        runCatchingExceptions {
+            val content = buildJsonObject {
+                put("body", body)
+                put("url", url)
+                threadRoot?.let { root ->
+                    put(
+                        "m.relates_to",
+                        buildJsonObject {
+                            put("rel_type", "m.thread")
+                            put("event_id", root.value)
+                            put("is_fallback", true)
+                        },
+                    )
+                }
+            }.toString()
+            EventId(innerRoom.sendRaw("m.sticker", content, null))
         }
     }
 

@@ -9,5 +9,12 @@ package com.echo.libraries.slashcommands.api
 
 enum class ChatEffect {
     CONFETTI,
-    SNOWFALL
+    SNOWFALL,
+    HEARTS
 }
+
+/**
+ * The emoji whose presence in a message body triggers the hearts chat effect,
+ * matching the web client behaviour.
+ */
+const val HEART_EMOJI = "💝"

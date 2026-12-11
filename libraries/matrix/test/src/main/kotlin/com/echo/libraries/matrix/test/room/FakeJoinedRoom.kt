@@ -14,6 +14,7 @@ import com.echo.libraries.matrix.api.core.EventId
 import com.echo.libraries.matrix.api.core.ProgressCallback
 import com.echo.libraries.matrix.api.core.RoomAlias
 import com.echo.libraries.matrix.api.core.SendHandle
+import com.echo.libraries.matrix.api.core.ThreadId
 import com.echo.libraries.matrix.api.core.UserId
 import com.echo.libraries.matrix.api.encryption.identity.IdentityStateChange
 import com.echo.libraries.matrix.api.room.BaseRoom
@@ -254,6 +255,12 @@ class FakeJoinedRoom(
 
     override suspend fun sendLiveLocation(geoUri: String): Result<Unit> = simulateLongTask {
         sendLiveLocationResult(geoUri)
+    }
+
+    var sendStickerResult: Result<Unit> = Result.success(Unit)
+
+    override suspend fun sendSticker(body: String, url: String, threadRoot: ThreadId?): Result<EventId> = simulateLongTask {
+        sendStickerResult.map { AN_EVENT_ID }
     }
 
     override suspend fun setOwnMemberDisplayName(displayName: String): Result<Unit> = simulateLongTask {

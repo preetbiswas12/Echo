@@ -9,6 +9,7 @@
 package com.echo.features.messages.impl.messagecomposer
 
 import androidx.compose.runtime.Stable
+import com.echo.features.messages.impl.sticker.StickerPickerState
 import com.echo.libraries.architecture.AsyncAction
 import com.echo.libraries.textcomposer.mentions.ResolvedSuggestion
 import com.echo.libraries.textcomposer.model.MessageComposerMode
@@ -29,5 +30,6 @@ data class MessageComposerState(
     val resolveMentionDisplay: (String, String) -> TextDisplay,
     val resolveAtRoomMentionDisplay: () -> TextDisplay,
     val slashCommandAction: AsyncAction<Unit>,
+    val stickerPickerState: StickerPickerState,
     val eventSink: (MessageComposerEvent) -> Unit,
 )

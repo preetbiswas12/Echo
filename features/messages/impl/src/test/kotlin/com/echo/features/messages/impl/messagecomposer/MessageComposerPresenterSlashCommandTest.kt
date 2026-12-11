@@ -19,6 +19,7 @@ import com.echo.features.messages.impl.MessagesNavigator
 import com.echo.features.messages.impl.draft.ComposerDraftService
 import com.echo.features.messages.impl.draft.FakeComposerDraftService
 import com.echo.features.messages.impl.messagecomposer.suggestions.SuggestionsProcessor
+import com.echo.features.messages.impl.sticker.FakeStickerCatalogService
 import com.echo.features.messages.impl.timeline.TimelineController
 import com.echo.features.messages.impl.utils.FakeMentionSpanFormatter
 import com.echo.features.messages.test.timeline.FakeTextPillificator
@@ -325,6 +326,7 @@ class MessageComposerPresenterSlashCommandTest {
         contentScannerService = { _, _ -> },
         contentValidationCache = InMemoryEventContentValidationCache(),
         dispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+        stickerCatalogService = FakeStickerCatalogService(),
     ).apply {
         isTesting = true
         showTextFormatting = isRichTextEditorEnabled

@@ -74,6 +74,7 @@ import com.echo.libraries.matrix.test.timeline.anEventTimelineItem
 import com.echo.libraries.matrix.test.timeline.item.event.aRoomMembershipContent
 import com.echo.libraries.matrix.ui.components.aMatrixUserList
 import com.echo.libraries.preferences.test.InMemorySessionPreferencesStore
+import com.echo.libraries.slashcommands.api.ChatEffect
 import com.echo.libraries.ui.strings.CommonStrings
 import com.echo.services.analytics.test.FakeAnalyticsService
 import com.echo.tests.testutils.WarmUpRule
@@ -480,6 +481,33 @@ class TimelinePresenterTest {
             }
             consumeItemsUntilPredicate { it.newEventState == NewEventState.FromOther }.last().also { state ->
                 assertThat(state.newEventState).isEqualTo(NewEventState.FromOther)
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - chatEffectToPlay is set when a message containing the heart emoji arrives`() = runTest {
+        val timelineItems = MutableStateFlow(emptyList<MatrixTimelineItem>())
+        val timeline = FakeTimeline(timelineItems = timelineItems)
+        val presenter = createTimelinePresenter(timeline)
+        presenter.test {
+            awaitFirstItem()
+            // Seed prevMostRecentItemId so subsequent emissions count as new events.
+            timelineItems.emit(
+                listOf(MatrixTimelineItem.Event(UniqueId("seed"), anEventTimelineItem(content = aMessageContent())))
+            )
+            consumeItemsUntilPredicate { it.timelineItems.size == 1 }
+            timelineItems.getAndUpdate { items ->
+                items + listOf(
+                    MatrixTimelineItem.Event(
+                        UniqueId("1"),
+                        anEventTimelineItem(content = aMessageContent(body = "love 💝 you"))
+                    )
+                )
+            }
+            consumeItemsUntilPredicate { it.chatEffectToPlay != null }.last().also { state ->
+                assertThat(state.chatEffectToPlay?.effect).isEqualTo(ChatEffect.HEARTS)
             }
             cancelAndIgnoreRemainingEvents()
         }
