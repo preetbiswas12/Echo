@@ -41,6 +41,17 @@ class ElementCallAssetPatcherTest {
     }
 
     @Test
+    fun `patch - also accepts Echo participant identities when matching remote participants`() {
+        val content = "t.getParticipantsForTransport(e).filter(e=>n.includes(e.identity))"
+
+        val patched = ElementCallAssetPatcher.patch("index.js", content)
+
+        assertThat(patched).isEqualTo(
+            "t.getParticipantsForTransport(e).filter(e=>n.includes(e.identity)||/^[0-9a-f]{32}$/.test(e.identity))"
+        )
+    }
+
+    @Test
     fun `patch - leaves content without any matching pattern untouched`() {
         val content = "console.log('nothing to patch here')"
 

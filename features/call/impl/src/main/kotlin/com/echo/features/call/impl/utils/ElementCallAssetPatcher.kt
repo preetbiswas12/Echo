@@ -55,10 +55,24 @@ object ElementCallAssetPatcher {
         marker = "generateRandomKey(){let e=/* @__PURE__ */ new Uint8Array(16)",
     )
 
+    // The Echo server derives LiveKit participant identities as the first 16 bytes of
+    // SHA-256(masterKey || livekitRoom || userId), hex-encoded — a server secret no client can
+    // recompute from the membership event. Stock Element Call instead expects the MSC4195
+    // identity (base64url of SHA-256([userId, memberId])) and filters remote participants by it,
+    // so Echo participants would never be matched to a tile. Also accept the Echo identity
+    // format (32 lowercase hex chars) when matching participants to members.
+    private val acceptEchoParticipantIdentities = Rule(
+        name = "accept Echo participant identities",
+        find = ".filter(e=>n.includes(e.identity))",
+        replace = ".filter(e=>n.includes(e.identity)||/^[0-9a-f]{32}$/.test(e.identity))",
+        marker = "LiveKit participant missing",
+    )
+
     private val rules = listOf(
         forcePerParticipantEncryption,
         mediaKeySizeMainBundle,
         mediaKeySizeWorkerBundle,
+        acceptEchoParticipantIdentities,
     )
 
     /**
