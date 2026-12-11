@@ -31,7 +31,7 @@ class ElementCallAssetsPathHandler(context: Context) : WebViewAssetLoader.PathHa
     private val servedAssets = ConcurrentHashMap<String, ServedAsset>()
 
     override fun handle(path: String): WebResourceResponse? {
-        if (!path.startsWith(ELEMENT_CALL_PATH_PREFIX) || !path.endsWith(JS_EXTENSION)) {
+        if (!isElementCallScript(path)) {
             return delegate.handle(path)
         }
 
@@ -54,7 +54,18 @@ class ElementCallAssetsPathHandler(context: Context) : WebViewAssetLoader.PathHa
     }
 
     companion object {
-        private const val ELEMENT_CALL_PATH_PREFIX = "/element-call/"
+        private const val ELEMENT_CALL_PATH_PREFIX = "element-call/"
         private const val JS_EXTENSION = ".js"
+
+        /**
+         * WebViewAssetLoader strips the registered "/" prefix before calling [handle], so paths
+         * arrive without a leading slash (e.g. "element-call/assets/index.js"). Normalise before
+         * matching so the patch decision does not depend on that detail; the original [path] is
+         * still passed to the delegate unchanged.
+         */
+        internal fun isElementCallScript(path: String): Boolean {
+            val normalizedPath = path.trimStart('/')
+            return normalizedPath.startsWith(ELEMENT_CALL_PATH_PREFIX) && normalizedPath.endsWith(JS_EXTENSION)
+        }
     }
 }
