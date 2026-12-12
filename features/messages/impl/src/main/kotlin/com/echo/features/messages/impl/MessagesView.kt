@@ -73,6 +73,7 @@ import com.echo.features.messages.impl.messagecomposer.AttachmentsBottomSheet
 import com.echo.features.messages.impl.messagecomposer.DisabledComposerView
 import com.echo.features.messages.impl.messagecomposer.MessageComposerEvent
 import com.echo.features.messages.impl.messagecomposer.MessageComposerView
+import com.echo.features.messages.impl.messagecomposer.StickerPickerBottomSheet
 import com.echo.features.messages.impl.messagecomposer.suggestions.SuggestionsPickerView
 import com.echo.features.messages.impl.pinned.banner.PinnedMessagesBannerState
 import com.echo.features.messages.impl.pinned.banner.PinnedMessagesBannerView
@@ -586,6 +587,8 @@ private fun MessagesViewContent(
             onCreatePollClick = onCreatePollClick,
             enableTextFormatting = state.enableTextFormatting,
         )
+
+        StickerPickerBottomSheet(state = state.composerState)
 
         if (state.voiceMessageComposerState.showPermissionRationaleDialog) {
             VoiceMessagePermissionRationaleDialog(
