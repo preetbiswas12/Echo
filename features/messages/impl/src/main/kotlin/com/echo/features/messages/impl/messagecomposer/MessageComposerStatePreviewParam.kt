@@ -9,7 +9,6 @@
 package com.echo.features.messages.impl.messagecomposer
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.echo.features.messages.impl.sticker.StickerPickerState
 import com.echo.libraries.architecture.AsyncAction
 import com.echo.libraries.textcomposer.mentions.ResolvedSuggestion
 import com.echo.libraries.textcomposer.model.MessageComposerMode
@@ -36,7 +35,6 @@ fun aMessageComposerState(
     canShareLocation: Boolean = true,
     suggestions: ImmutableList<ResolvedSuggestion> = persistentListOf(),
     slashCommandAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
-    stickerPickerState: StickerPickerState = StickerPickerState.Hidden,
     eventSink: (MessageComposerEvent) -> Unit = {},
 ) = MessageComposerState(
     textEditorState = textEditorState,
@@ -50,6 +48,5 @@ fun aMessageComposerState(
     resolveMentionDisplay = { _, _ -> TextDisplay.Plain },
     resolveAtRoomMentionDisplay = { TextDisplay.Plain },
     slashCommandAction = slashCommandAction,
-    stickerPickerState = stickerPickerState,
     eventSink = eventSink,
 )
