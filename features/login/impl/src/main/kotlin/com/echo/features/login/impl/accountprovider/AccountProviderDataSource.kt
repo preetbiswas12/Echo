@@ -44,7 +44,7 @@ class AccountProviderDataSource(
          * The Echo homeserver, baked into the app: it is the default account provider for the
          * sign-in, registration and change-server screens.
          */
-        const val DEFAULT_ECHO_HOMESERVER = "https://echo-server-a4ae.onrender.com"
+        const val DEFAULT_ECHO_HOMESERVER = "https://echo-server-jfgi.onrender.com"
     }
 
     val flow: StateFlow<AccountProvider> = accountProvider.asStateFlow()

@@ -47,7 +47,7 @@ class ConfirmAccountProviderPresenterTest {
     companion object {
         private const val MATRIX_ORG_SERVER_NAME = "matrix.org"
         private const val MATRIX_ORG_URL = "https://matrix.org"
-        private const val ECHO_SERVER_NAME = "echo-server-a4ae.onrender.com"
+        private const val ECHO_SERVER_NAME = "echo-server-jfgi.onrender.com"
     }
 
     @Test

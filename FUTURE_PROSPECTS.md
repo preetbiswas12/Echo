@@ -8,7 +8,7 @@
 ## 1. Context
 
 - Echo's homeserver: a **forked Conduit** (GitHub), deployed on **Render** at
-  `https://echo-server-a4ae.onrender.com`, backed by **Turso** DB.
+  `https://echo-server-jfgi.onrender.com`, backed by **Turso** DB.
 - Chat/messaging works. **Calls (voice/video) are not available** today.
 - Echo client: fork of Element X Android (`com.echo`, `com.echo.debug` release/debug packages).
 
@@ -97,7 +97,7 @@ Oracle/AWS/GCP/Fly free tiers). Rejected by choice, not feasibility.
 ## 6. Future prospect — step plan (when we pick this up)
 
 1. **Fix `/.well-known/matrix/client`** on the Conduit fork (independent of calls):
-   `{"m.homeserver":{"base_url":"https://echo-server-a4ae.onrender.com"}}`.
+   `{"m.homeserver":{"base_url":"https://echo-server-jfgi.onrender.com"}}`.
 2. **Try Option B** (join-only via federation) to experience real calls with zero infra.
 3. If we want our users to **start** calls:
    - implement **MSC4140 delayed events** in the fork (avoid "stuck" calls), then
