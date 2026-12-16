@@ -12,12 +12,12 @@ import org.junit.Test
 
 class ElementCallAssetPatcherTest {
     @Test
-    fun `patch - forces per-participant encryption while keeping the shared key branch`() {
+    fun `patch - disables per-participant encryption while keeping the shared key branch`() {
         val content = "i?{kind:qk.SHARED_KEY,secret:i}:a.hasEncryptionStateEvent()?{kind:qk.PER_PARTICIPANT}:{kind:qk.NONE}:{kind:qk.NONE}"
 
         val patched = ElementCallAssetPatcher.patch("index.js", content)
 
-        assertThat(patched).isEqualTo("i?{kind:qk.SHARED_KEY,secret:i}:{kind:qk.PER_PARTICIPANT}:{kind:qk.NONE}")
+        assertThat(patched).isEqualTo("i?{kind:qk.SHARED_KEY,secret:i}:{kind:qk.NONE}:{kind:qk.NONE}")
     }
 
     @Test
@@ -48,6 +48,17 @@ class ElementCallAssetPatcherTest {
 
         assertThat(patched).isEqualTo(
             "t.getParticipantsForTransport(e).filter(e=>n.includes(e.identity)||/^[0-9a-f]{32}$/.test(e.identity))"
+        )
+    }
+
+    @Test
+    fun `patch - also accepts Echo identities for data-packet senders`() {
+        val content = "let r=v.value.find(t=>t.backendIdentities.includes(e));"
+
+        val patched = ElementCallAssetPatcher.patch("index.js", content)
+
+        assertThat(patched).isEqualTo(
+            "let r=v.value.find(t=>t.backendIdentities.includes(e)||/^[0-9a-f]{32}$/.test(e));"
         )
     }
 

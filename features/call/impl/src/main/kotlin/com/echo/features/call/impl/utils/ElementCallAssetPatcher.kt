@@ -11,7 +11,9 @@ import timber.log.Timber
 
 /**
  * Patches the JavaScript assets of the embedded Element Call so that calls can connect to the
- * Echo LiveKit deployment and negotiate media E2EE with 32-byte keys.
+ * Echo LiveKit deployment: participant matching and data-packet senders accept Echo's identity
+ * format, and per-participant media E2EE is kept off because Echo's LiveKit identities cannot be
+ * matched to the media keys Element Call derives for them.
  *
  * The rules target the minified bundles shipped by `element-call-embedded` and are applied
  * only when their exact pattern is found, so an updated bundle never breaks asset serving.
@@ -31,12 +33,18 @@ object ElementCallAssetPatcher {
         val marker: String,
     )
 
-    // Forces per-participant encryption even when the room has no encryption state event, keeping
-    // the SHARED_KEY (password) branch of the original condition untouched.
-    private val forcePerParticipantEncryption = Rule(
-        name = "force per-participant encryption",
+    // Element Call would otherwise turn per-participant media E2EE on for every call. Echo's
+    // /livekit/token mints LiveKit identities as 32 lowercase hex chars
+    // (sha256(masterKey || room || userId)), while Element Call indexes media keys under the
+    // MSC4195 base64 identity (unpadded sha256(JSON.stringify([userId, memberId]))) — the two
+    // never match, so every frame fails to decrypt (MissingKey) and no audio/video ever reaches
+    // a tile. Forcing the gate to NONE means no keys are exchanged at all and media flows
+    // unencrypted at the application layer (LiveKit still protects transport with DTLS-SRTP).
+    // The SHARED_KEY (password) branch of the original condition stays untouched.
+    private val disableMediaEncryption = Rule(
+        name = "disable per-participant media encryption",
         find = "a.hasEncryptionStateEvent()?{kind:qk.PER_PARTICIPANT}:{kind:qk.NONE}",
-        replace = "{kind:qk.PER_PARTICIPANT}",
+        replace = "{kind:qk.NONE}",
         marker = "hasEncryptionStateEvent",
     )
 
@@ -68,11 +76,23 @@ object ElementCallAssetPatcher {
         marker = "LiveKit participant missing",
     )
 
+    // LiveKit data packets (reactions, hand raise, media state) are tagged with the sender's
+    // LiveKit identity. Echo participants are 32 lowercase hex chars, which never appear in a
+    // member's MSC4195 backendIdentities, so every packet was dropped as "not a member" and the
+    // remote side never saw state changes. Accept Echo identities here as well.
+    private val acceptEchoDataSenders = Rule(
+        name = "accept Echo data senders",
+        find = "v.value.find(t=>t.backendIdentities.includes(e))",
+        replace = "v.value.find(t=>t.backendIdentities.includes(e)||/^[0-9a-f]{32}$/.test(e))",
+        marker = "backendIdentities.includes(e)",
+    )
+
     private val rules = listOf(
-        forcePerParticipantEncryption,
+        disableMediaEncryption,
         mediaKeySizeMainBundle,
         mediaKeySizeWorkerBundle,
         acceptEchoParticipantIdentities,
+        acceptEchoDataSenders,
     )
 
     /**
