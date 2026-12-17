@@ -67,17 +67,16 @@ private fun StandByCallMenuItem(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier) {
-        // Only show voice call in DMs
-        if (roomCallState.isDM) {
-            IconButton(
-                onClick = { onJoinCallClick(true) },
-                enabled = roomCallState.canStartCall,
-            ) {
-                Icon(
-                    imageVector = CompoundIcons.VoiceCallSolid(),
-                    contentDescription = stringResource(CommonStrings.a11y_start_voice_call),
-                )
-            }
+        // Voice call is offered everywhere (not only in DMs) so audio-only calls are
+        // always reachable from the room header.
+        IconButton(
+            onClick = { onJoinCallClick(true) },
+            enabled = roomCallState.canStartCall,
+        ) {
+            Icon(
+                imageVector = CompoundIcons.VoiceCallSolid(),
+                contentDescription = stringResource(CommonStrings.a11y_start_voice_call),
+            )
         }
         IconButton(
             onClick = { onJoinCallClick(false) },

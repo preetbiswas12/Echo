@@ -52,6 +52,10 @@ class ElementXApplication private constructor(
     override fun onCreate() {
         super.onCreate()
 
+        // TEMPORARY diagnostics: expose the call WebView to chrome://inspect / CDP so the
+        // Element Call JS console can be read while debugging the black call stage.
+        android.webkit.WebView.setWebContentsDebuggingEnabled(true)
+
         enableStrictMode()
 
         AppInitializer.getInstance(this).apply {
