@@ -107,11 +107,23 @@ class DefaultLiveKitWidgetActionHandler(
                     ?: error("No session found for the call")
                 val roomId = (request["data"] as? JsonObject)?.string("room_id")
                     ?: error("Missing room_id in the token request")
+                // Forward the membership's own id so the homeserver can mint the
+                // same LiveKit identity Element Call will use to match this member
+                // (backendIdentities). Without it the server derives an opaque
+                // identity that Element Call can never match, and no tiles render.
+                val memberId = (request["data"] as? JsonObject)?.string("member_id")
                 val tokenUrl = session.homeserverUrl.trimEnd('/') + TOKEN_PATH
                 val tokenRequest = Request.Builder()
                     .url(tokenUrl)
                     .header("Authorization", "Bearer ${session.accessToken}")
-                    .post(buildJsonObject { put("room_id", roomId) }.toString().toRequestBody(JSON_MEDIA_TYPE))
+                    .post(
+                        buildJsonObject {
+                            put("room_id", roomId)
+                            if (memberId != null) {
+                                put("member_id", memberId)
+                            }
+                        }.toString().toRequestBody(JSON_MEDIA_TYPE),
+                    )
                     .build()
                 okHttpClient.newCall(tokenRequest).execute().use { tokenResponse ->
                     if (!tokenResponse.isSuccessful) {
