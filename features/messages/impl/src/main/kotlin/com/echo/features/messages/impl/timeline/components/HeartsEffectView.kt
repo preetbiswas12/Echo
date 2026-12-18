@@ -137,8 +137,7 @@ private fun DrawScope.drawHeart(particle: HeartParticle, heartPath: Path, progre
 
 @PreviewsDayNight
 @Composable
-@Suppress("UnusedPrivateMember")
-private fun HeartsEffectCanvasPreview() {
+internal fun HeartsEffectCanvasPreview() {
     ElementPreview {
         HeartsEffectCanvas(progress = 0.45f, modifier = Modifier.size(360.dp, 640.dp))
     }

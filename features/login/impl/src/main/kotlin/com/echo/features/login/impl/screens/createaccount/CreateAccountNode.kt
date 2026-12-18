@@ -24,7 +24,6 @@ class CreateAccountNode(
     @Assisted plugins: List<Plugin>,
     presenterFactory: CreateAccountPresenter.Factory,
 ) : Node(buildContext, plugins = plugins) {
-
     private val presenter = presenterFactory.create()
 
     @Composable

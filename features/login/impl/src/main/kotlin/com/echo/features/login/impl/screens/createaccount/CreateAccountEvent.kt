@@ -7,8 +7,8 @@
 
 package com.echo.features.login.impl.screens.createaccount
 
-import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 
 sealed interface CreateAccountEvent {
     data class SetUsername(val username: String) : CreateAccountEvent
