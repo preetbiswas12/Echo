@@ -42,6 +42,7 @@ class ConfirmAccountProviderViewTest : RobolectricTest() {
         onBackClick: () -> Unit = EnsureNeverCalled(),
         onOAuthDetails: (OAuthDetails) -> Unit = EnsureNeverCalledWithParam(),
         onNeedLoginPassword: () -> Unit = EnsureNeverCalled(),
+        onNeedCreateAccount: () -> Unit = EnsureNeverCalled(),
         onLearnMoreClick: () -> Unit = EnsureNeverCalled(),
     ) {
         setContent {
@@ -50,6 +51,7 @@ class ConfirmAccountProviderViewTest : RobolectricTest() {
                 onBackClick = onBackClick,
                 onOAuthDetails = onOAuthDetails,
                 onNeedLoginPassword = onNeedLoginPassword,
+                onNeedCreateAccount = onNeedCreateAccount,
                 onLearnMoreClick = onLearnMoreClick,
             )
         }
