@@ -242,7 +242,6 @@ private fun CreateAccountForm(
             isLoading = isLoading,
             eventSink = eventSink,
             focusManager = focusManager,
-            onSubmit = onSubmit,
         )
         Spacer(Modifier.height(20.dp))
         TextField(
@@ -278,7 +277,6 @@ private fun CreatePasswordFields(
     isLoading: Boolean,
     eventSink: (CreateAccountEvent) -> Unit,
     focusManager: androidx.compose.ui.focus.FocusManager,
-    onSubmit: () -> Unit,
 ) {
     var passwordFieldState by textFieldState(stateValue = state.formState.password)
     var confirmedPasswordFieldState by textFieldState(stateValue = state.formState.confirmedPassword)

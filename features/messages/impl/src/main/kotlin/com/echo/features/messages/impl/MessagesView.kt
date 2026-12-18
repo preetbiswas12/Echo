@@ -369,7 +369,7 @@ fun MessagesView(
 
                         HeartsEffectView(
                             effect = state.timelineState.chatEffectToPlay,
-                            onFinished = {
+                            onFinish = {
                                 state.timelineState.eventSink(TimelineEvent.ChatEffectFinished(it))
                             },
                             modifier = Modifier.fillMaxSize(),

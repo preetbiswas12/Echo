@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,15 +48,16 @@ private val HEART_COLORS = listOf(
 
 /**
  * Plays the active chat effect (hearts) over the room screen and reports completion
- * via [onFinished] so the presenter can clear it.
+ * via [onFinish] so the presenter can clear it.
  */
 @Composable
 fun HeartsEffectView(
     effect: ActiveChatEffect?,
-    onFinished: (UniqueId) -> Unit,
+    onFinish: (UniqueId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val currentEffect = effect ?: return
+    val onFinishRef = rememberUpdatedState(onFinish)
     var progress by remember(currentEffect.instanceId) { mutableFloatStateOf(0f) }
     LaunchedEffect(currentEffect.instanceId) {
         animate(
@@ -63,7 +65,7 @@ fun HeartsEffectView(
             targetValue = 1f,
             animationSpec = tween(durationMillis = HEARTS_ANIMATION_DURATION_MS, easing = LinearEasing),
         ) { value, _ -> progress = value }
-        onFinished(currentEffect.instanceId)
+        onFinishRef.value(currentEffect.instanceId)
     }
     HeartsEffectCanvas(progress = progress, modifier = modifier)
 }
@@ -135,6 +137,7 @@ private fun DrawScope.drawHeart(particle: HeartParticle, heartPath: Path, progre
 
 @PreviewsDayNight
 @Composable
+@Suppress("UnusedPrivateMember")
 private fun HeartsEffectCanvasPreview() {
     ElementPreview {
         HeartsEffectCanvas(progress = 0.45f, modifier = Modifier.size(360.dp, 640.dp))
