@@ -112,6 +112,7 @@ class DefaultLiveKitWidgetActionHandler(
                 // (backendIdentities). Without it the server derives an opaque
                 // identity that Element Call can never match, and no tiles render.
                 val memberId = (request["data"] as? JsonObject)?.string("member_id")
+                Timber.d("Minting LiveKit token for roomId=$roomId, memberId=$memberId")
                 val tokenUrl = session.homeserverUrl.trimEnd('/') + TOKEN_PATH
                 val tokenRequest = Request.Builder()
                     .url(tokenUrl)
