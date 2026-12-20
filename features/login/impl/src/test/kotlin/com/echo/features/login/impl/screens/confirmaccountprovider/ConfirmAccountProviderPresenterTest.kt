@@ -17,7 +17,6 @@ import com.echo.features.login.impl.accountprovider.anAccountProviderDataSource
 import com.echo.features.login.impl.changeserver.ChangeServerPresenter
 import com.echo.features.login.impl.localnetwork.LocalNetworkPermissionGate
 import com.echo.features.login.impl.login.LoginMode
-import com.echo.features.login.impl.screens.createaccount.AccountCreationNotSupported
 import com.echo.features.login.impl.screens.onboarding.createLoginModePresenter
 import com.echo.libraries.architecture.AsyncData
 import com.echo.libraries.matrix.api.auth.MatrixAuthenticationService
@@ -268,7 +267,7 @@ class ConfirmAccountProviderPresenterTest {
     }
 
     @Test
-    fun `present - confirm account creation without oidc generates an error`() = runTest {
+    fun `present - confirm account creation without oidc falls back to password login`() = runTest {
         val authenticationService = FakeMatrixAuthenticationService(
             setHomeserverResult = {
                 Result.success(aMatrixHomeServerDetails(supportsPasswordLogin = true))
@@ -281,13 +280,9 @@ class ConfirmAccountProviderPresenterTest {
         presenter.test {
             val initialState = awaitItem()
             initialState.eventSink(ConfirmAccountProviderEvent.Continue(MATRIX_ORG_URL))
-            // Check an error was returned
-            val submittedState = awaitLoginMode { it is AsyncData.Failure }
-            assertThat(submittedState.loginModeState.loginMode.errorOrNull()).isInstanceOf(AccountCreationNotSupported::class.java)
-            // Assert the error is then cleared
-            submittedState.eventSink(ConfirmAccountProviderEvent.ClearError)
-            val clearedState = awaitLoginMode { it is AsyncData.Uninitialized }
-            assertThat(clearedState.loginModeState.loginMode).isEqualTo(AsyncData.Uninitialized)
+            // Password-based account creation should be allowed when the server supports password login
+            val submittedState = awaitLoginMode { it is AsyncData.Success }
+            assertThat(submittedState.loginModeState.loginMode.dataOrNull()).isInstanceOf(LoginMode.PasswordLogin::class.java)
             cancelAndIgnoreRemainingEvents()
         }
     }
