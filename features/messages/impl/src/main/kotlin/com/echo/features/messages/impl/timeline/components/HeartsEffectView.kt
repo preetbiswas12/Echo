@@ -8,7 +8,6 @@
 package com.echo.features.messages.impl.timeline.components
 
 import android.graphics.Bitmap
-import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -30,6 +29,7 @@ import com.echo.libraries.matrix.api.core.UniqueId
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+import android.graphics.Canvas as AndroidCanvas
 
 private const val HEARTS_PARTICLE_COUNT = 120
 private const val HEARTS_GRAVITY = 3.2f
@@ -44,7 +44,7 @@ private const val HEARTS_SPRITE_SIZE = 256
 
 private val TWO_PI = (PI * 2).toFloat()
 private val RADIANS_TO_DEGREES = (180.0 / PI).toFloat()
-private val HEARTS_SPRITE_SCALE = HEARTS_SPRITE_SIZE / HEARTS_DESIGN_SIZE
+private const val HEARTS_SPRITE_SCALE = HEARTS_SPRITE_SIZE / HEARTS_DESIGN_SIZE
 
 private val HEART_COLORS = intArrayOf(
     0xFFC2D2E0.toInt(),
@@ -95,6 +95,19 @@ fun HeartsEffectView(
         }
         onFinishRef.value(currentEffect.instanceId)
     }
+    HeartsEffectCanvas(
+        particles = particles,
+        elapsedMs = { elapsedMs.floatValue },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun HeartsEffectCanvas(
+    particles: HeartParticleSystem,
+    elapsedMs: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val canvasDensity = density
         particles.initialize(
@@ -104,7 +117,7 @@ fun HeartsEffectView(
         val canvas = drawContext.canvas.nativeCanvas
         canvas.save()
         canvas.scale(canvasDensity, canvasDensity)
-        particles.draw(canvas, elapsedMs.floatValue)
+        particles.draw(canvas, elapsedMs())
         canvas.restore()
     }
 }
@@ -119,7 +132,7 @@ private data class HeartParticle(
     val spriteIndex: Int,
 ) {
     val removalTimeMs: Float =
-        ((startY - HEARTS_REMOVE_MARGIN) / gravity) * HEARTS_KEY_FRAME_INTERVAL_MS
+        (startY - HEARTS_REMOVE_MARGIN) / gravity * HEARTS_KEY_FRAME_INTERVAL_MS
 }
 
 private class HeartParticleSystem {
@@ -220,17 +233,10 @@ private object HeartSprites {
 internal fun HeartsEffectCanvasPreview() {
     ElementPreview {
         val particles = remember { HeartParticleSystem() }
-        Canvas(modifier = Modifier.size(360.dp, 640.dp)) {
-            val canvasDensity = density
-            particles.initialize(
-                width = size.width / canvasDensity,
-                height = size.height / canvasDensity,
-            )
-            val canvas = drawContext.canvas.nativeCanvas
-            canvas.save()
-            canvas.scale(canvasDensity, canvasDensity)
-            particles.draw(canvas, elapsedMs = 1_500f)
-            canvas.restore()
-        }
+        HeartsEffectCanvas(
+            particles = particles,
+            elapsedMs = { 1500f },
+            modifier = Modifier.size(360.dp, 640.dp),
+        )
     }
 }
