@@ -126,16 +126,17 @@ class CallScreenPresenter(
                         // We are receiving messages from the WebView, consider that the application is loaded
                         ignoreWebViewError = true
 
-                        // Answer the LiveKit RTC actions locally, the widget driver cannot handle them
-                        val liveKitReply = liveKitWidgetActionHandler.handle(callData.sessionId, it)
-                        if (liveKitReply != null) {
-                            interceptor.sendMessage(liveKitReply)
-                            return@onEach
+                        // Answer widget actions locally when the widget driver cannot handle them
+                        val localReply = liveKitWidgetActionHandler.handle(callData.sessionId, it)
+                        if (localReply != null) {
+                            interceptor.sendMessage(localReply)
+                        } else {
+                            // Relay message to Widget Driver
+                            callWidgetDriver.value?.send(it)
                         }
 
-                        // Relay message to Widget Driver
-                        callWidgetDriver.value?.send(it)
-
+                        // Side effects are applied even when the message was answered locally,
+                        // so that a locally answered close still closes the screen.
                         val parsedMessage = parseMessage(it)
                         if (parsedMessage?.direction == WidgetMessage.Direction.FromWidget) {
                             if (parsedMessage.action == WidgetMessage.Action.Close) {

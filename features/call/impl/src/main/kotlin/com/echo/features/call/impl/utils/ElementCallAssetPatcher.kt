@@ -87,12 +87,27 @@ object ElementCallAssetPatcher {
         marker = "backendIdentities.includes(e)",
     )
 
+    // Element Call's widget-mode client relies on the host widget driver to sync room state. When
+    // the driver advertises org.matrix.msc2762_update_state, live events received through
+    // `send_event` are injected into the room with an empty state-after array, so state events such
+    // as org.matrix.msc3401.call.member never reach currentState (they only land in the timeline).
+    // MatrixRTC then sees zero memberships and shows no participant tiles, even though LiveKit is
+    // connected. Pass state events as the state-after array so they update currentState while still
+    // being added to the timeline; non-state events keep the original empty array.
+    private val applyWidgetSendEventState = Rule(
+        name = "apply state events received as widget send_event",
+        find = "injectRoomEvents(this.room,void 0,[],[t])",
+        replace = "injectRoomEvents(this.room,void 0,t.isState()?[t]:[],[t])",
+        marker = "slididng sync cannot be used in widget mode",
+    )
+
     private val rules = listOf(
         disableMediaEncryption,
         mediaKeySizeMainBundle,
         mediaKeySizeWorkerBundle,
         acceptEchoParticipantIdentities,
         acceptEchoDataSenders,
+        applyWidgetSendEventState,
     )
 
     /**

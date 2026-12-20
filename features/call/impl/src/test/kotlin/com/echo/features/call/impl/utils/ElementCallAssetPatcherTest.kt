@@ -63,6 +63,17 @@ class ElementCallAssetPatcherTest {
     }
 
     @Test
+    fun `patch - applies state events received as widget send_event to room state`() {
+        val content = "await this.syncApi.injectRoomEvents(this.room,void 0,[],[t]);this.emit(lr.Event,t)"
+
+        val patched = ElementCallAssetPatcher.patch("index.js", content)
+
+        assertThat(patched).isEqualTo(
+            "await this.syncApi.injectRoomEvents(this.room,void 0,t.isState()?[t]:[],[t]);this.emit(lr.Event,t)"
+        )
+    }
+
+    @Test
     fun `patch - leaves content without any matching pattern untouched`() {
         val content = "console.log('nothing to patch here')"
 

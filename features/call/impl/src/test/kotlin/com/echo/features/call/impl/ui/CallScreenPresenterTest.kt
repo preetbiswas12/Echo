@@ -223,6 +223,50 @@ class CallScreenPresenterTest {
     }
 
     @Test
+    fun `present - a locally answered close message closes the screen without being relayed to the Widget Driver`() = runTest(UnconfinedTestDispatcher()) {
+        val closeMessage = """{"action":"io.element.close","api":"fromWidget","widgetId":"1","requestId":"1"}"""
+        val closeReply = """{"api":"fromWidget","widgetId":"1","requestId":"1","action":"io.element.close","response":{}}"""
+        val navigator = FakeCallScreenNavigator()
+        val widgetDriver = FakeMatrixWidgetDriver()
+        val liveKitWidgetActionHandler = FakeLiveKitWidgetActionHandler().apply {
+            handleResult = { message -> closeReply.takeIf { message == closeMessage } }
+        }
+        val presenter = createCallScreenPresenter(
+            callData = CallData(A_SESSION_ID, A_ROOM_ID, false),
+            widgetDriver = widgetDriver,
+            navigator = navigator,
+            dispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+            screenTracker = FakeScreenTracker {},
+            liveKitWidgetActionHandler = liveKitWidgetActionHandler,
+        )
+        val messageInterceptor = FakeWidgetMessageInterceptor()
+        presenter.test {
+            val initialState = awaitItem()
+
+            // Give it time to load the URL and WidgetDriver
+            advanceTimeBy(1.seconds)
+
+            initialState.eventSink(CallScreenEvent.SetupMessageChannels(messageInterceptor))
+
+            messageInterceptor.givenInterceptedMessage(closeMessage)
+
+            // Let background coroutines run
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // The close is acknowledged through the WebView…
+            assertThat(messageInterceptor.sentMessages).containsExactly(closeReply)
+            // …and never reaches the Widget Driver
+            assertThat(widgetDriver.sentMessages).isEmpty()
+            // But the screen is still closed and the driver stopped
+            assertThat(navigator.closeCalled).isTrue()
+            assertThat(widgetDriver.closeCalledCount).isEqualTo(1)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - a received 'content loaded' action makes the call to be active`() = runTest {
         val navigator = FakeCallScreenNavigator()
         val widgetDriver = FakeMatrixWidgetDriver()

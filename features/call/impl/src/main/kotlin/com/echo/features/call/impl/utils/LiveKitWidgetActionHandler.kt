@@ -29,7 +29,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import timber.log.Timber
 
 /**
- * Answers the LiveKit RTC widget actions of Element Call natively, without involving the widget driver.
+ * Answers Element Call widget actions natively, without involving the widget driver: the LiveKit RTC
+ * actions and the lifecycle notifications that the Rust widget driver rejects as unknown actions.
  */
 interface LiveKitWidgetActionHandler {
     /**
@@ -57,6 +58,21 @@ class DefaultLiveKitWidgetActionHandler(
         /** MSC4533: asked by Element Call to mint a LiveKit access token. */
         const val ACTION_GET_LIVEKIT_TOKEN = "org.matrix.msc4533.rtc_livekit_get_token"
 
+        /** Sent by Element Call once it joined the call, so the host knows the call is live. */
+        const val ACTION_JOIN = "io.element.join"
+
+        /** Sent by Element Call when the local user leaves the call. */
+        const val ACTION_HANGUP = "im.vector.hangup"
+
+        /** Sent by Element Call to close the embedded call. */
+        const val ACTION_CLOSE = "io.element.close"
+
+        /** Sent by Element Call when the local audio or video device mute state changes. */
+        const val ACTION_DEVICE_MUTE = "io.element.device_mute"
+
+        /** Sent by Element Call to ask the host to keep the screen on while the call is displayed. */
+        const val ACTION_SET_ALWAYS_ON_SCREEN = "set_always_on_screen"
+
         /** The LiveKit Cloud websocket URL of the Echo server deployment. */
         const val LIVEKIT_WSS_URL = "wss://echo-6n67ludd.livekit.cloud"
 
@@ -72,14 +88,29 @@ class DefaultLiveKitWidgetActionHandler(
             as? JsonObject
             ?: return null
         val action = request.string("action") ?: return null
-        if (action != ACTION_GET_RTC_TRANSPORTS && action != ACTION_GET_LIVEKIT_TOKEN) return null
         if (request.string("widgetId") == null || request.string("requestId") == null) return null
 
         val response = when (action) {
             ACTION_GET_RTC_TRANSPORTS -> liveKitTransportResponse()
-            else -> mintLiveKitToken(sessionId, request)
+            ACTION_GET_LIVEKIT_TOKEN -> mintLiveKitToken(sessionId, request)
+            ACTION_DEVICE_MUTE -> deviceMuteResponse(request)
+            ACTION_SET_ALWAYS_ON_SCREEN -> buildJsonObject { put("success", true) }
+            // Element Call only awaits an acknowledgement for these: the host applies the matching
+            // side effects itself when it processes the same intercepted message.
+            ACTION_JOIN, ACTION_HANGUP, ACTION_CLOSE -> buildJsonObject {}
+            else -> return null
         }
         return buildReply(request, response)
+    }
+
+    /**
+     * Acknowledges the mute state Element Call reports for the local device. Echo keeps no host-side
+     * mute state to update, so the reply is empty; the log helps debugging mute issues on device.
+     */
+    private fun deviceMuteResponse(request: JsonObject): JsonElement {
+        val data = request["data"] as? JsonObject
+        Timber.d("Element Call device mute state: audio=${data?.string("audio_enabled")}, video=${data?.string("video_enabled")}")
+        return buildJsonObject {}
     }
 
     /**

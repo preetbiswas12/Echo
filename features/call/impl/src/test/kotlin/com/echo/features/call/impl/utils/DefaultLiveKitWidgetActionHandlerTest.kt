@@ -138,6 +138,58 @@ class DefaultLiveKitWidgetActionHandlerTest {
     }
 
     @Test
+    fun `handle - Element Call lifecycle actions are acknowledged with an empty response`() = runTest {
+        val handler = createHandler()
+        val actions = listOf(
+            "io.element.join",
+            "im.vector.hangup",
+            "io.element.close",
+            "io.element.device_mute",
+        )
+
+        for ((index, action) in actions.withIndex()) {
+            val message = """{"api":"fromWidget","widgetId":"widget1","requestId":"request$index","action":"$action","data":{}}"""
+
+            val reply = handler.handle(SESSION_ID, message)
+
+            assertThat(reply).isNotNull()
+            val replyJson = Json.parseToJsonElement(reply!!).jsonObject
+            assertThat(replyJson["api"]?.jsonPrimitive?.content).isEqualTo("fromWidget")
+            assertThat(replyJson["widgetId"]?.jsonPrimitive?.content).isEqualTo("widget1")
+            assertThat(replyJson["requestId"]?.jsonPrimitive?.content).isEqualTo("request$index")
+            assertThat(replyJson["action"]?.jsonPrimitive?.content).isEqualTo(action)
+            assertThat(replyJson.getValue("response").jsonObject).isEmpty()
+        }
+
+        // These actions are answered without contacting any server
+        assertThat(mockWebServer.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `handle - set_always_on_screen action reports success`() = runTest {
+        val handler = createHandler()
+        val message = """
+            {
+                "api": "fromWidget",
+                "widgetId": "widget1",
+                "requestId": "request5",
+                "action": "set_always_on_screen",
+                "data": {"value": true}
+            }
+        """.trimIndent()
+
+        val reply = handler.handle(SESSION_ID, message)
+
+        assertThat(reply).isNotNull()
+        val replyJson = Json.parseToJsonElement(reply!!).jsonObject
+        assertThat(replyJson["action"]?.jsonPrimitive?.content).isEqualTo("set_always_on_screen")
+        // Element Call reads response.success to know whether the screen will stay on
+        assertThat(replyJson.getValue("response").jsonObject.getValue("success").jsonPrimitive.content).isEqualTo("true")
+
+        assertThat(mockWebServer.requestCount).isEqualTo(0)
+    }
+
+    @Test
     fun `handle - delayed leave and other widget actions are not handled`() = runTest {
         val handler = createHandler()
         val actions = listOf(
